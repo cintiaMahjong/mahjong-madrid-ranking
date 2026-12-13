@@ -1250,11 +1250,12 @@ def mostrar_rivales(jugador_id, tipo_juego, temporada):
 
 
 
-def crear_ranking_torneo():
-    """Clasificación especial MCR para la temporada llamada Torneo."""
+def crear_ranking_torneo(temporada):
+    """Clasificación MCR de un torneo concreto (valor exacto de partidas.temporada)."""
+    temporada_seleccionada = str(temporada).strip().casefold()
     df = datos[
         (datos["tipo_juego"] == "MCR") &
-        (datos["temporada"].astype(str).str.strip().str.lower().str.contains("torneo", na=False))
+        (datos["temporada"].fillna("").astype(str).str.strip().str.casefold() == temporada_seleccionada)
     ].copy()
     if df.empty:
         return pd.DataFrame()
@@ -1293,14 +1294,14 @@ def crear_ranking_torneo():
     return ranking
 
 
-def mostrar_ranking_torneo():
-    ranking = crear_ranking_torneo()
+def mostrar_ranking_torneo(temporada):
+    ranking = crear_ranking_torneo(temporada)
     if ranking.empty:
-        st.info("No hay resultados MCR para la temporada Torneo.")
+        st.info(f"No hay resultados MCR para {temporada}.")
         return
 
     st.markdown(
-        '<div style="font-size:.95rem;font-weight:800;margin:8px 0 7px 2px;">Ranking de Torneo · Puntos y minipuntos</div>',
+        f'<div style="font-size:.95rem;font-weight:800;margin:8px 0 7px 2px;">Ranking · {html.escape(str(temporada))} · Puntos y minipuntos</div>',
         unsafe_allow_html=True
     )
    
@@ -1336,12 +1337,13 @@ def mostrar_ranking_torneo():
     st.markdown('<div class="torneo-ranking">' + ''.join(filas) + '</div>', unsafe_allow_html=True)
 
 def mostrar_ranking(tipo_juego, temporada, segundo_ranking=False):
-    # Excepción: es un "Torneo"
-    es_caso_torneo = tipo_juego == "MCR" and "torneo" in str(temporada).strip().lower()
-    
+    # Los torneos MCR usan una clasificación especial, pero siempre
+    # filtrada por el nombre completo de la temporada seleccionada.
+    es_caso_torneo = tipo_juego == "MCR" and "torneo" in str(temporada).strip().casefold()
+
     if es_caso_torneo:
         if not segundo_ranking:
-            mostrar_ranking_torneo()
+            mostrar_ranking_torneo(temporada)
         return
         
 
