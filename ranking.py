@@ -963,34 +963,68 @@ def mostrar_distribucion_posiciones(jugador_id, tipo_juego, temporada):
     if df.empty:
         return
 
-    # Evitar duplicados
+    # Evitar duplicados: una sola posición por jugador y partida.
     df = df.drop_duplicates(
         subset=["partida_id", "jugador_id"]
     )
 
-    # Convertir posiciones a números
+    # Convertir posiciones a números y mantener únicamente del 1 al 5.
     df["posicion"] = pd.to_numeric(
         df["posicion"], errors="coerce"
     )
-
-    # Mantener posiciones del 1 al 5
     df = df[df["posicion"].between(1, 5)]
 
     if df.empty:
         return
 
     total = len(df)
-
     conteo = df["posicion"].value_counts().to_dict()
+    max_cantidad = max([int(conteo.get(i, 0)) for i in range(1, 6)] or [1])
 
-    barras = []
+    # Primer gráfico: número absoluto de veces en cada posición.
+    barras_conteo = []
 
     for posicion in range(1, 6):
-
         cantidad = int(conteo.get(posicion, 0))
+        ancho = cantidad / max_cantidad * 100 if max_cantidad else 0
 
+        barra = (
+            '<div class="stats-position-row">'
+                '<div class="stats-position-label">'
+                    f'{posicion}.º'
+                '</div>'
+                '<div class="stats-bar-track">'
+                    f'<div class="stats-bar-fill stats-bar-{posicion}" '
+                    f'style="width:{ancho:.2f}%;">'
+                    '</div>'
+                '</div>'
+                '<div class="stats-position-percent">'
+                    f'{cantidad} veces'
+                '</div>'
+            '</div>'
+        )
+        barras_conteo.append(barra)
+
+    contenido_conteo = (
+        '<div class="player-stats-card">'
+            '<div class="player-stats-title">'
+                'Veces en cada posición'
+            '</div>'
+            '<div class="player-stats-subtitle">'
+                f'{total} partidas de {html.escape(str(tipo_juego))}'
+            '</div>'
+            + ''.join(barras_conteo) +
+        '</div>'
+    )
+
+    st.markdown(contenido_conteo, unsafe_allow_html=True)
+
+    # Segundo gráfico: distribución porcentual (se conserva el gráfico actual).
+    barras_porcentaje = []
+
+    for posicion in range(1, 6):
+        cantidad = int(conteo.get(posicion, 0))
         porcentaje = cantidad / total * 100
-
         porcentaje_txt = f"{porcentaje:.2f}".replace(".", ",")
 
         barra = (
@@ -1008,24 +1042,21 @@ def mostrar_distribucion_posiciones(jugador_id, tipo_juego, temporada):
                 '</div>'
             '</div>'
         )
+        barras_porcentaje.append(barra)
 
-        barras.append(barra)
-
-    contenido = (
+    contenido_porcentaje = (
         '<div class="player-stats-card">'
             '<div class="player-stats-title">'
-                'Estadísticas'
+                'Estadísticas · Porcentaje'
             '</div>'
             '<div class="player-stats-subtitle">'
-                'Todo el historial · Todas las partidas · '
-                f'{total} en {html.escape(str(tipo_juego))}'
+                f'{total} partidas de {html.escape(str(tipo_juego))}'
             '</div>'
-            + ''.join(barras) +
+            + ''.join(barras_porcentaje) +
         '</div>'
     )
 
-    st.markdown(contenido, unsafe_allow_html=True)
-
+    st.markdown(contenido_porcentaje, unsafe_allow_html=True)
 
 def mostrar_rivales(jugador_id, tipo_juego, temporada):
 
